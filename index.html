@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Flotación Colectiva - Las Bambas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1>🏭 PLANTA CONCENTRADORA LAS BAMBAS</h1>
+            <p>Circuito de Flotación Colectiva - Rougher & Rougher-Scavenger</p>
+        </div>
+        <div class="header-right">
+            <div class="datetime" id="datetime"></div>
+            <div class="plant-status" id="plantStatus">
+                <span class="status-indicator" id="statusIndicator"></span>
+                <span id="statusText">DETENIDO</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Left Panel - Control -->
+        <aside class="left-panel">
+            <div class="panel-section">
+                <h3>🎛️ CONTROL DE PLANTA</h3>
+                <div class="control-buttons">
+                    <button class="btn btn-start" id="btnStart" onclick="startPlant()">
+                        <span>▶</span> ARRANQUE
+                    </button>
+                    <button class="btn btn-stop" id="btnStop" onclick="stopPlant()" disabled>
+                        <span>⏹</span> PARADA
+                    </button>
+                    <button class="btn btn-emergency" id="btnEmergency" onclick="emergencyStop()">
+                        <span>⚠</span> EMERGENCIA
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>📊 VARIABLES OPERATIVAS</h3>
+                
+                <div class="control-group">
+                    <label>pH del Circuito</label>
+                    <div class="input-group">
+                        <input type="range" id="pHSlider" min="7" max="11" step="0.1" value="9" 
+                               oninput="updatepH(this.value)">
+                        <input type="number" id="pHValue" min="7" max="11" step="0.1" value="9" 
+                               onchange="updatepH(this.value)">
+                    </div>
+                    <span class="range-label">Rango: 8.0 - 10.0</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Colector (g/t)</label>
+                    <div class="input-group">
+                        <input type="range" id="collectorSlider" min="0" max="100" step="1" value="30" 
+                               oninput="updateCollector(this.value)">
+                        <input type="number" id="collectorValue" min="0" max="100" step="1" value="30" 
+                               onchange="updateCollector(this.value)">
+                    </div>
+                    <span class="range-label">Típico: 20 - 40 g/t</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Espumante (g/t)</label>
+                    <div class="input-group">
+                        <input type="range" id="frothSlider" min="0" max="50" step="1" value="15" 
+                               oninput="updateFrother(this.value)">
+                        <input type="number" id="frothValue" min="0" max="50" step="1" value="15" 
+                               onchange="updateFrother(this.value)">
+                    </div>
+                    <span class="range-label">Típico: 10 - 20 g/t</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Diésel (g/t)</label>
+                    <div class="input-group">
+                        <input type="range" id="dieselSlider" min="0" max="30" step="1" value="5" 
+                               oninput="updateDiesel(this.value)">
+                        <input type="number" id="dieselValue" min="0" max="30" step="1" value="5" 
+                               onchange="updateDiesel(this.value)">
+                    </div>
+                    <span class="range-label">Típico: 3 - 8 g/t</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Ley Cu Alimentación (%)</label>
+                    <div class="input-group">
+                        <input type="range" id="cuGradeSlider" min="1.0" max="3.8" step="0.1" value="1.5" 
+                               oninput="updateCuGrade(this.value)">
+                        <input type="number" id="cuGradeValue" min="1.0" max="3.8" step="0.1" value="1.5" 
+                               onchange="updateCuGrade(this.value)">
+                    </div>
+                    <span class="range-label">Rango: 1.07 - 3.80 %</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>📈 BALANCE DE MASA</h3>
+                <div class="balance-display">
+                    <div class="balance-item">
+                        <span class="label">Alimentación:</span>
+                        <span class="value" id="feedFlow">6,340 ts/h</span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="label">% Sólidos Alim:</span>
+                        <span class="value" id="feedSolids">38.0 %</span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="label">Conc. Rougher:</span>
+                        <span class="value" id="rougherConc">352 ts/h</span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="label">Conc. Scavenger:</span>
+                        <span class="value" id="scavengerConc">404 ts/h</span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="label">Relave Final:</span>
+                        <span class="value" id="tailings">5,584 ts/h</span>
+                    </div>
+                    <div class="balance-item highlight">
+                        <span class="label">Recuperación Cu:</span>
+                        <span class="value" id="recovery">85.5 %</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Panel - Process Diagram -->
+        <main class="center-panel">
+            <div class="process-diagram">
+                <h3>DIAGRAMA DE PROCESO - FLOTACIÓN COLECTIVA</h3>
+                
+                <!-- Feed Stream -->
+                <div class="feed-section">
+                    <div class="stream-box feed-stream">
+                        <div class="stream-label">ALIMENTACIÓN</div>
+                        <div class="stream-data">
+                            <div>6,340 ts/h</div>
+                            <div>38% Sólidos</div>
+                            <div id="feedCuGrade">1.5% Cu</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flotation Lines -->
+                <div class="flotation-lines">
+                    <!-- Line 1 -->
+                    <div class="flotation-line" id="line1">
+                        <div class="line-label">LÍNEA 1</div>
+                        <div class="cells-container">
+                            <!-- Rougher Cells -->
+                            <div class="cell rougher-cell" id="cell-1-1" onclick="showCellDetail(1,1)">
+                                <div class="cell-tag">FTR-0001</div>
+                                <div class="cell-status" id="status-1-1">●</div>
+                                <div class="cell-level" id="level-1-1">50%</div>
+                            </div>
+                            <div class="cell rougher-cell" id="cell-1-2" onclick="showCellDetail(1,2)">
+                                <div class="cell-tag">FTR-0002</div>
+                                <div class="cell-status" id="status-1-2">●</div>
+                                <div class="cell-level" id="level-1-2">50%</div>
+                            </div>
+                            <!-- Scavenger Cells -->
+                            <div class="cell scavenger-cell" id="cell-1-3" onclick="showCellDetail(1,3)">
+                                <div class="cell-tag">FTS-0003</div>
+                                <div class="cell-status" id="status-1-3">●</div>
+                                <div class="cell-level" id="level-1-3">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-1-4" onclick="showCellDetail(1,4)">
+                                <div class="cell-tag">FTS-0004</div>
+                                <div class="cell-status" id="status-1-4">●</div>
+                                <div class="cell-level" id="level-1-4">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-1-5" onclick="showCellDetail(1,5)">
+                                <div class="cell-tag">FTS-0005</div>
+                                <div class="cell-status" id="status-1-5">●</div>
+                                <div class="cell-level" id="level-1-5">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-1-6" onclick="showCellDetail(1,6)">
+                                <div class="cell-tag">FTS-0006</div>
+                                <div class="cell-status" id="status-1-6">●</div>
+                                <div class="cell-level" id="level-1-6">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-1-7" onclick="showCellDetail(1,7)">
+                                <div class="cell-tag">FTS-0007</div>
+                                <div class="cell-status" id="status-1-7">●</div>
+                                <div class="cell-level" id="level-1-7">50%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Line 2 -->
+                    <div class="flotation-line" id="line2">
+                        <div class="line-label">LÍNEA 2</div>
+                        <div class="cells-container">
+                            <div class="cell rougher-cell" id="cell-2-1" onclick="showCellDetail(2,1)">
+                                <div class="cell-tag">FTR-0008</div>
+                                <div class="cell-status" id="status-2-1">●</div>
+                                <div class="cell-level" id="level-2-1">50%</div>
+                            </div>
+                            <div class="cell rougher-cell" id="cell-2-2" onclick="showCellDetail(2,2)">
+                                <div class="cell-tag">FTR-0009</div>
+                                <div class="cell-status" id="status-2-2">●</div>
+                                <div class="cell-level" id="level-2-2">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-2-3" onclick="showCellDetail(2,3)">
+                                <div class="cell-tag">FTS-0010</div>
+                                <div class="cell-status" id="status-2-3">●</div>
+                                <div class="cell-level" id="level-2-3">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-2-4" onclick="showCellDetail(2,4)">
+                                <div class="cell-tag">FTS-0011</div>
+                                <div class="cell-status" id="status-2-4">●</div>
+                                <div class="cell-level" id="level-2-4">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-2-5" onclick="showCellDetail(2,5)">
+                                <div class="cell-tag">FTS-0012</div>
+                                <div class="cell-status" id="status-2-5">●</div>
+                                <div class="cell-level" id="level-2-5">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-2-6" onclick="showCellDetail(2,6)">
+                                <div class="cell-tag">FTS-0013</div>
+                                <div class="cell-status" id="status-2-6">●</div>
+                                <div class="cell-level" id="level-2-6">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-2-7" onclick="showCellDetail(2,7)">
+                                <div class="cell-tag">FTS-0014</div>
+                                <div class="cell-status" id="status-2-7">●</div>
+                                <div class="cell-level" id="level-2-7">50%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Line 3 -->
+                    <div class="flotation-line" id="line3">
+                        <div class="line-label">LÍNEA 3</div>
+                        <div class="cells-container">
+                            <div class="cell rougher-cell" id="cell-3-1" onclick="showCellDetail(3,1)">
+                                <div class="cell-tag">FTR-0015</div>
+                                <div class="cell-status" id="status-3-1">●</div>
+                                <div class="cell-level" id="level-3-1">50%</div>
+                            </div>
+                            <div class="cell rougher-cell" id="cell-3-2" onclick="showCellDetail(3,2)">
+                                <div class="cell-tag">FTR-0016</div>
+                                <div class="cell-status" id="status-3-2">●</div>
+                                <div class="cell-level" id="level-3-2">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-3-3" onclick="showCellDetail(3,3)">
+                                <div class="cell-tag">FTS-0017</div>
+                                <div class="cell-status" id="status-3-3">●</div>
+                                <div class="cell-level" id="level-3-3">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-3-4" onclick="showCellDetail(3,4)">
+                                <div class="cell-tag">FTS-0018</div>
+                                <div class="cell-status" id="status-3-4">●</div>
+                                <div class="cell-level" id="level-3-4">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-3-5" onclick="showCellDetail(3,5)">
+                                <div class="cell-tag">FTS-0019</div>
+                                <div class="cell-status" id="status-3-5">●</div>
+                                <div class="cell-level" id="level-3-5">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-3-6" onclick="showCellDetail(3,6)">
+                                <div class="cell-tag">FTS-0020</div>
+                                <div class="cell-status" id="status-3-6">●</div>
+                                <div class="cell-level" id="level-3-6">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-3-7" onclick="showCellDetail(3,7)">
+                                <div class="cell-tag">FTS-0021</div>
+                                <div class="cell-status" id="status-3-7">●</div>
+                                <div class="cell-level" id="level-3-7">50%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Line 4 -->
+                    <div class="flotation-line" id="line4">
+                        <div class="line-label">LÍNEA 4</div>
+                        <div class="cells-container">
+                            <div class="cell rougher-cell" id="cell-4-1" onclick="showCellDetail(4,1)">
+                                <div class="cell-tag">FTR-0022</div>
+                                <div class="cell-status" id="status-4-1">●</div>
+                                <div class="cell-level" id="level-4-1">50%</div>
+                            </div>
+                            <div class="cell rougher-cell" id="cell-4-2" onclick="showCellDetail(4,2)">
+                                <div class="cell-tag">FTR-0023</div>
+                                <div class="cell-status" id="status-4-2">●</div>
+                                <div class="cell-level" id="level-4-2">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-4-3" onclick="showCellDetail(4,3)">
+                                <div class="cell-tag">FTS-0024</div>
+                                <div class="cell-status" id="status-4-3">●</div>
+                                <div class="cell-level" id="level-4-3">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-4-4" onclick="showCellDetail(4,4)">
+                                <div class="cell-tag">FTS-0025</div>
+                                <div class="cell-status" id="status-4-4">●</div>
+                                <div class="cell-level" id="level-4-4">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-4-5" onclick="showCellDetail(4,5)">
+                                <div class="cell-tag">FTS-0026</div>
+                                <div class="cell-status" id="status-4-5">●</div>
+                                <div class="cell-level" id="level-4-5">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-4-6" onclick="showCellDetail(4,6)">
+                                <div class="cell-tag">FTS-0027</div>
+                                <div class="cell-status" id="status-4-6">●</div>
+                                <div class="cell-level" id="level-4-6">50%</div>
+                            </div>
+                            <div class="cell scavenger-cell" id="cell-4-7" onclick="showCellDetail(4,7)">
+                                <div class="cell-tag">FTS-0028</div>
+                                <div class="cell-status" id="status-4-7">●</div>
+                                <div class="cell-level" id="level-4-7">50%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Streams -->
+                <div class="products-section">
+                    <div class="stream-box product-stream rougher-product">
+                        <div class="stream-label">CONC. ROUGHER</div>
+                        <div class="stream-data">
+                            <div id="rougherFlow">352 ts/h</div>
+                            <div id="rougherSolids">27.0% Sól.</div>
+                            <div id="rougherGrade">12.5% Cu</div>
+                        </div>
+                    </div>
+                    <div class="stream-box product-stream scavenger-product">
+                        <div class="stream-label">CONC. SCAVENGER</div>
+                        <div class="stream-data">
+                            <div id="scavengerFlow">404 ts/h</div>
+                            <div id="scavengerSolids">15.9% Sól.</div>
+                            <div id="scavengerGrade">6.8% Cu</div>
+                        </div>
+                    </div>
+                    <div class="stream-box product-stream tailing-product">
+                        <div class="stream-label">RELAVE FINAL</div>
+                        <div class="stream-data">
+                            <div id="tailingFlow">5,584 ts/h</div>
+                            <div id="tailingSolids">43.4% Sól.</div>
+                            <div id="tailingGrade">0.39% Cu</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel - Alarms & Trends -->
+        <aside class="right-panel">
+            <div class="panel-section">
+                <h3>⚠️ ALARMAS ACTIVAS</h3>
+                <div class="alarm-list" id="alarmList">
+                    <div class="alarm-empty">Sin alarmas activas</div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>📉 TENDENCIAS</h3>
+                <div class="trend-selector">
+                    <select id="trendVariable" onchange="updateTrendChart()">
+                        <option value="recovery">Recuperación Cu (%)</option>
+                        <option value="pH">pH del Circuito</option>
+                        <option value="rougherGrade">Ley Conc. Rougher (%Cu)</option>
+                        <option value="scavengerGrade">Ley Conc. Scavenger (%Cu)</option>
+                    </select>
+                </div>
+                <canvas id="trendChart" width="300" height="200"></canvas>
+            </div>
+
+            <div class="panel-section">
+                <h3>ℹ️ INFORMACIÓN DEL SISTEMA</h3>
+                <div class="info-display">
+                    <div class="info-item">
+                        <span class="label">Tiempo de Residencia:</span>
+                        <span class="value" id="residenceTime">31.0 min</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Celdas Operando:</span>
+                        <span class="value" id="cellsRunning">0 / 28</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Potencia Total:</span>
+                        <span class="value" id="totalPower">0 kW</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Tiempo Operación:</span>
+                        <span class="value" id="operationTime">00:00:00</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Cell Detail Modal -->
+    <div id="cellModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCellDetail()">&times;</span>
+            <h2 id="modalTitle">Detalle de Celda</h2>
+            <div class="modal-body">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label>TAG:</label>
+                        <span id="detailTag">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Estado:</label>
+                        <span id="detailStatus">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Nivel de Pulpa:</label>
+                        <span id="detailLevel">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Potencia Motor:</label>
+                        <span id="detailPower">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Flujo de Aire:</label>
+                        <span id="detailAir">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Modo Control:</label>
+                        <span id="detailMode">-</span>
+                    </div>
+                </div>
+                <div class="detail-controls">
+                    <button class="btn btn-small" onclick="toggleCellMode()">Cambiar Modo</button>
+                    <button class="btn btn-small" onclick="adjustCellLevel()">Ajustar Nivel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="simulation-engine.js"></script>
+    <script src="control-logic.js"></script>
+    <script src="ui-controller.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
